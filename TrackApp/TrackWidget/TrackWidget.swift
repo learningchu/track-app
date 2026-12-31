@@ -96,8 +96,8 @@ struct TrackWidgetView: View {
                     HStack(spacing: 10) {
                         pillButton("－", intent: VolDownIntent())
                         pillButton("＋", intent: VolUpIntent())
-                        pillButton(entry.np.isPlaying ? "暂停" : "播放", intent: ToggleIntent(), wide: true)
-                        pillButton("下一首", intent: NextIntent(), wide: true)
+                        pillIcon(entry.np.isPlaying ? "pause.fill" : "play.fill", intent: ToggleIntent())
+                        pillIcon("forward.fill", intent: NextIntent())
                     }
                 }
             }
@@ -122,6 +122,18 @@ struct TrackWidgetView: View {
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color(red: 0.25, green: 0.55, blue: 1))
                 .frame(width: wide ? 76 : 48, height: 38)
+                .background(.white.opacity(0.28), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    func pillIcon<I: AppIntent>(_ symbol: String, intent: I) -> some View {
+        Button(intent: intent) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Color(red: 0.25, green: 0.55, blue: 1))
+                .frame(width: 76, height: 38)
                 .background(.white.opacity(0.28), in: Capsule())
                 .contentShape(Capsule())
         }
