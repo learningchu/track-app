@@ -3,6 +3,7 @@ import AVFoundation
 import ActivityKit
 import WidgetKit
 import Security
+import MediaPlayer
 
 @main
 struct TrackApp: App {
@@ -48,6 +49,27 @@ final class KeepAlive {
         player?.numberOfLoops = -1
         player?.volume = 0.01
         player?.play()
+        let center = MPRemoteCommandCenter.shared()
+        center.playCommand.addTarget { _ in
+            Task { await HAClient.call("media_player", "media_play", entity: Config.entity); await refreshLiveActivities() }
+            return .success
+        }
+        center.pauseCommand.addTarget { _ in
+            Task { await HAClient.call("media_player", "media_pause", entity: Config.entity); await refreshLiveActivities() }
+            return .success
+        }
+        center.togglePlayPauseCommand.addTarget { _ in
+            Task { await HAClient.call("media_player", "media_play_pause", entity: Config.entity); await refreshLiveActivities() }
+            return .success
+        }
+        center.nextTrackCommand.addTarget { _ in
+            Task { await HAClient.call("media_player", "media_next_track", entity: Config.entity); await refreshLiveActivities() }
+            return .success
+        }
+        center.previousTrackCommand.addTarget { _ in
+            Task { await HAClient.call("media_player", "media_previous_track", entity: Config.entity); await refreshLiveActivities() }
+            return .success
+        }
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             if self?.player?.isPlaying != true {
                 try? AVAudioSession.sharedInstance().setActive(true)
@@ -594,6 +616,18 @@ struct ContentView: View {
                                                   staleDate: fresh.endDate.addingTimeInterval(120)))
         }
         WidgetCenter.shared.reloadAllTimelines()
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: fresh.title,
+            MPMediaItemPropertyArtist: fresh.artist,
+            MPMediaItemPropertyAlbumTitle: fresh.album,
+            MPMediaItemPropertyPlaybackDuration: fresh.duration,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: fresh.realPosition,
+            MPNowPlayingInfoPropertyPlaybackRate: fresh.isPlaying ? 1.0 : 0.0,
+        ]
+        if let cover {
+            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: cover.size) { _ in cover }
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         if fresh.isPlaying && !Activity<TrackAttributes>.activities.contains(where: { $0.activityState == .active })
             && ActivityAuthorizationInfo().areActivitiesEnabled {
             _ = try? Activity.request(
