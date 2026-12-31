@@ -307,7 +307,8 @@ struct ContentView: View {
                                     ForEach(Array(lyrics.enumerated()), id: \.offset) { i, line in
                                         if i == idx {
                                             let next = i + 1 < lyrics.count ? lyrics[i + 1].0 : line.0 + 4
-                                            let frac = min(1, max(0, (pos - line.0) / max(0.1, next - line.0)))
+                                            let raw = min(1, max(0, (pos - line.0) / max(0.1, next - line.0)))
+                                            let frac = 1 - pow(1 - raw, 1.35)
                                             ZStack(alignment: .leading) {
                                                 Text(line.1)
                                                     .font(.system(size: 34, weight: .bold))
