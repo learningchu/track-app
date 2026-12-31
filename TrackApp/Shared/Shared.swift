@@ -61,6 +61,10 @@ enum Config {
         get { read("tfURL") ?? "" }
         set { write("tfURL", newValue.trimmingCharacters(in: .whitespaces)) }
     }
+    static var lyricsOffset: Double {
+        get { Double(read("lyricsOffset")) ?? 0.6 }
+        set { write("lyricsOffset", String(newValue)) }
+    }
     static var tfPassword: String {
         get { read("tfPassword") ?? "" }
         set { write("tfPassword", newValue) }
@@ -260,11 +264,12 @@ func refreshLiveActivities() async {
 // next track loads; poll until it settles so the island does not stick on
 // a transitional state.
 func settleAndRefresh() async {
-    for i in 0..<8 {
+    let before = await HAClient.fetch()?.title ?? ""
+    for i in 0..<14 {
         try? await Task.sleep(nanoseconds: i == 0 ? 700_000_000 : 900_000_000)
         await refreshLiveActivities()
         WidgetCenter.shared.reloadAllTimelines()
-        if let np = await HAClient.fetch(), np.isPlaying { break }
+        if let np = await HAClient.fetch(), np.isPlaying, np.title != before { break }
     }
     await refreshLiveActivities()
     WidgetCenter.shared.reloadAllTimelines()
