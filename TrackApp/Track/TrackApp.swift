@@ -444,22 +444,39 @@ struct ContentView: View {
             _ = try? await session.data(for: req)
         }
         guard let devURL = URL(string: base + "/api/devices"),
-              let (d1, _) = try? await session.data(from: devURL),
-              let obj1 = try? JSONSerialization.jsonObject(with: d1) as? [String: Any] else {
-            queueMsg = "连不上 TrackFerry，检查设置里的地址和密码。"; return
+              let (d1, r1) = try? await session.data(from: devURL) else {
+            queueMsg = "连不上 TrackFerry，检查地址。"; return
         }
-        let devices = (obj1["devices"] as? [[String: Any]]) ?? (obj1["items"] as? [[String: Any]]) ?? []
+        let code1 = (r1 as? HTTPURLResponse)?.statusCode ?? 0
+        let raw1 = try? JSONSerialization.jsonObject(with: d1)
+        var devices: [[String: Any]] = []
+        if let arr = raw1 as? [[String: Any]] { devices = arr }
+        if let obj = raw1 as? [String: Any] {
+            devices = (obj["devices"] as? [[String: Any]]) ?? (obj["items"] as? [[String: Any]]) ?? (obj["data"] as? [[String: Any]]) ?? []
+        }
+        if devices.isEmpty {
+            queueMsg = "设备列表空 HTTP \(code1)，可能需要填密码。"; return
+        }
         let dev = devices.first(where: { (($0["name"] as? String) ?? "").contains("Pro") }) ?? devices.first
-        guard let id = dev?["id"] as? String ?? (dev?["id"] as? NSNumber)?.stringValue,
-              let qURL = URL(string: base + "/api/devices/\(id)/queue"),
-              let (d2, _) = try? await session.data(from: qURL),
-              let obj2 = try? JSONSerialization.jsonObject(with: d2) as? [String: Any],
-              let songs = obj2["songs"] as? [[String: Any]] else {
-            queueMsg = "队列拿不到，可能需要填 TrackFerry 密码。"; return
+        let id = (dev?["id"] as? String) ?? (dev?["id"] as? NSNumber)?.stringValue
+            ?? (dev?["device_id"] as? String) ?? (dev?["deviceId"] as? String) ?? ""
+        guard !id.isEmpty, let qURL = URL(string: base + "/api/devices/\(id)/queue"),
+              let (d2, r2) = try? await session.data(from: qURL) else {
+            queueMsg = "设备 id 拿不到：\(dev?.keys.sorted().joined(separator: ",") ?? "")"; return
+        }
+        let code2 = (r2 as? HTTPURLResponse)?.statusCode ?? 0
+        let raw2 = try? JSONSerialization.jsonObject(with: d2)
+        var songs: [[String: Any]] = []
+        if let arr = raw2 as? [[String: Any]] { songs = arr }
+        if let obj = raw2 as? [String: Any] {
+            songs = (obj["songs"] as? [[String: Any]]) ?? (obj["items"] as? [[String: Any]]) ?? (obj["queue"] as? [[String: Any]]) ?? (obj["data"] as? [[String: Any]]) ?? []
+            if songs.isEmpty {
+                queueMsg = "队列空 HTTP \(code2) 字段：\(obj.keys.sorted().joined(separator: ","))"; return
+            }
         }
         queue = songs.compactMap { song in
-            guard let t = song["title"] as? String else { return nil }
-            return (t, song["artist"] as? String ?? "")
+            guard let t = (song["title"] as? String) ?? (song["name"] as? String) else { return nil }
+            return (t, (song["artist"] as? String) ?? (song["singer"] as? String) ?? "")
         }
         if queue.isEmpty { queueMsg = "接下来没有排队的歌。" }
     }
