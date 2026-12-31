@@ -467,7 +467,7 @@ struct ContentView: View {
     func loadLyrics(title: String, artist: String) async {
         lyrics = []
         let q = "\(title) \(artist)".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-        guard let searchURL = URL(string: "https://music.163.com/api/search/get/web?csrf_token=&s=\(q)&type=1&offset=0&limit=5")
+        guard let searchURL = URL(string: "https://music.163.com/api/cloudsearch/pc?s=\(q)&type=1&offset=0&limit=5")
         else { return }
         var req = URLRequest(url: searchURL)
         req.setValue("https://music.163.com", forHTTPHeaderField: "Referer")
