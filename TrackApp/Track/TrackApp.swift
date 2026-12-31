@@ -506,8 +506,11 @@ struct ContentView: View {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("trackferry", forHTTPHeaderField: "X-Requested-With")
-        req.httpBody = try? JSONSerialization.data(withJSONObject: ["action": "play", "index": index])
-        _ = try? await session.data(for: req)
+        for body in [["action": "play", "index": index], ["index": index], ["action": "jump", "index": index], ["play": index]] as [[String: Any]] {
+            req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+            if let (_, resp) = try? await session.data(for: req),
+               let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) { break }
+        }
         await refresh(delay: 1.2)
         await loadQueue()
     }
@@ -526,8 +529,7 @@ struct ContentView: View {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.setValue("trackferry", forHTTPHeaderField: "X-Requested-With")
             req.httpBody = try? JSONSerialization.data(withJSONObject: ["password": Config.tfPassword, "remember": true])
-            _ = try? await session.data(for: req)
-        }
+            }
         guard let devURL = URL(string: base + "/api/devices"),
               let (d1, r1) = try? await session.data(from: devURL) else {
             queueMsg = "连不上 TrackFerry，检查地址。"; return
