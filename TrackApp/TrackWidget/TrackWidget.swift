@@ -203,7 +203,7 @@ struct TrackLiveActivity: Widget {
                     VStack(spacing: 12) {
                         HStack(spacing: 10) {
                             Text(timerInterval: context.state.start...context.state.end, countsDown: false)
-                                .font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.6))
+                                .font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.6)).frame(width: 42, alignment: .leading)
                             ProgressView(timerInterval: context.state.start...context.state.end, countsDown: false)
                                 .progressViewStyle(.linear)
                                 .labelsHidden()
@@ -213,7 +213,7 @@ struct TrackLiveActivity: Widget {
                             HStack(spacing: 0) {
                                 Text("-").font(.caption).foregroundStyle(.white.opacity(0.6))
                                 Text(timerInterval: context.state.start...context.state.end, countsDown: true)
-                                    .font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.6))
+                                    .font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.6)).frame(width: 42, alignment: .leading)
                             }
                         }
                         HStack {
