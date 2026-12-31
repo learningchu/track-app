@@ -260,11 +260,16 @@ struct ContentView: View {
                     } else {
                         ScrollView(showsIndicators: false) {
                             VStack(alignment: .leading, spacing: 18) {
-                                ForEach(Array(queue.enumerated()), id: \.offset) { _, song in
+                                ForEach(Array(queue.enumerated()), id: \.offset) { idx, song in
                                     HStack(spacing: 14) {
-                                        RoundedRectangle(cornerRadius: 8)
-                                            .fill(.white.opacity(0.15)).frame(width: 52, height: 52)
-                                            .overlay(Image(systemName: "music.note").foregroundStyle(.white.opacity(0.6)))
+                                        AsyncImage(url: coverURL(song.0, song.1)) { img in
+                                            img.resizable().scaledToFill()
+                                        } placeholder: {
+                                            RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.15))
+                                                .overlay(Image(systemName: "music.note").foregroundStyle(.white.opacity(0.6)))
+                                        }
+                                        .frame(width: 52, height: 52).clipped()
+                                        .clipShape(RoundedRectangle(cornerRadius: 8))
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(song.0).foregroundStyle(.white).lineLimit(1)
                                             Text(song.1).font(.subheadline).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
@@ -272,6 +277,8 @@ struct ContentView: View {
                                         Spacer()
                                         Image(systemName: "line.3.horizontal").foregroundStyle(.white.opacity(0.4))
                                     }
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { Task { await playQueued(idx) } }
                                 }
                             }
                         }
@@ -470,6 +477,39 @@ struct ContentView: View {
                 }
             }.frame(height: 84)
         }
+    }
+
+    func coverURL(_ title: String, _ artist: String) -> URL? {
+        var base = Config.tfURL
+        if base.isEmpty, let u = URL(string: Config.haURL), let host = u.host { base = "http://\(host):18561" }
+        if base.hasSuffix("/") { base = String(base.dropLast()) }
+        var comps = URLComponents(string: base + "/api/cover/find")
+        comps?.queryItems = [URLQueryItem(name: "title", value: title), URLQueryItem(name: "artist", value: artist)]
+        return comps?.url
+    }
+
+    func playQueued(_ index: Int) async {
+        var base = Config.tfURL
+        if base.isEmpty, let u = URL(string: Config.haURL), let host = u.host { base = "http://\(host):18561" }
+        if base.hasSuffix("/") { base = String(base.dropLast()) }
+        let session = URLSession(configuration: .default)
+        guard let devURL = URL(string: base + "/api/devices"),
+              let (d1, _) = try? await session.data(from: devURL),
+              let raw1 = try? JSONSerialization.jsonObject(with: d1) else { return }
+        var devices: [[String: Any]] = []
+        if let arr = raw1 as? [[String: Any]] { devices = arr }
+        if let obj = raw1 as? [String: Any] { devices = (obj["devices"] as? [[String: Any]]) ?? [] }
+        let dev = devices.first(where: { (($0["name"] as? String) ?? "").contains("Pro") }) ?? devices.first
+        let id = (dev?["id"] as? String) ?? (dev?["id"] as? NSNumber)?.stringValue ?? ""
+        guard !id.isEmpty, let qURL = URL(string: base + "/api/devices/\(id)/queue") else { return }
+        var req = URLRequest(url: qURL)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("trackferry", forHTTPHeaderField: "X-Requested-With")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["action": "play", "index": index])
+        _ = try? await session.data(for: req)
+        await refresh(delay: 1.2)
+        await loadQueue()
     }
 
     func loadQueue() async {
