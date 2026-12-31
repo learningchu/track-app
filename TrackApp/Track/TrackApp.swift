@@ -299,7 +299,7 @@ struct ContentView: View {
                     Spacer()
                 } else {
                     TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                        let pos = np.realPosition + 1.5
+                        let pos = np.realPosition + 0.6
                         let idx = lyrics.lastIndex(where: { $0.0 <= pos }) ?? -1
                         ScrollViewReader { proxy in
                             ScrollView(showsIndicators: false) {
@@ -411,7 +411,7 @@ struct ContentView: View {
 
     var lyricsView: some View {
         TimelineView(.periodic(from: .now, by: 0.4)) { _ in
-            let pos = np.realPosition + 1.5
+            let pos = np.realPosition + 0.6
             let idx = lyrics.lastIndex(where: { $0.0 <= pos }) ?? -1
             VStack(spacing: 4) {
                 ForEach(-1...1, id: \.self) { off in
