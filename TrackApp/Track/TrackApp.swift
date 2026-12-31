@@ -693,7 +693,7 @@ struct ContentView: View {
             info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: cover.size) { _ in cover }
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
-        if fresh.isPlaying && !Activity<TrackAttributes>.activities.contains(where: { $0.activityState == .active })
+        if !Activity<TrackAttributes>.activities.contains(where: { $0.activityState == .active })
             && ActivityAuthorizationInfo().areActivitiesEnabled {
             _ = try? Activity.request(
                 attributes: TrackAttributes(entity: Config.entity),
