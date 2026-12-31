@@ -253,9 +253,10 @@ func refreshLiveActivities() async {
     if let data = await HAClient.downloadCover(np) {
         np.coverData = CoverStore.thumbnail(data)
     }
-    for activity in Activity<TrackAttributes>.activities {
+    for activity in Activity<TrackAttributes>.activities where activity.activityState == .active {
         await activity.update(ActivityContent(state: np.contentState, staleDate: np.endDate.addingTimeInterval(120)))
     }
+    WidgetCenter.shared.reloadAllTimelines()
 }
 
 // MARK: - Intents (widget + Live Activity buttons)
