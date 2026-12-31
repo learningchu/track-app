@@ -247,16 +247,19 @@ extension NowPlaying {
     }
 }
 
+private var lastIslandTitle = ""
 func refreshLiveActivities() async {
     guard var np = await HAClient.fetch() else { return }
     if np.title == "小爱 Pro" && np.artist.isEmpty { return }
     if let data = await HAClient.downloadCover(np) {
         np.coverData = CoverStore.thumbnail(data)
     }
+    let changed = np.title != lastIslandTitle
+    lastIslandTitle = np.title
     for activity in Activity<TrackAttributes>.activities where activity.activityState == .active {
         await activity.update(ActivityContent(state: np.contentState, staleDate: np.endDate.addingTimeInterval(120)))
     }
-    WidgetCenter.shared.reloadAllTimelines()
+    if changed { WidgetCenter.shared.reloadAllTimelines() }
 }
 
 // MARK: - Intents (widget + Live Activity buttons)
