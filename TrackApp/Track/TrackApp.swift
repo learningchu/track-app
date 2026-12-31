@@ -151,7 +151,7 @@ struct ContentView: View {
                     } label: {
                         Image(systemName: "star").font(.title3).foregroundStyle(.white.opacity(0.85))
                     }
-                    Button { showPlaylist = true } label: {
+                    Button { withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { showPlaylist = true } } label: {
                         Image(systemName: "ellipsis").font(.title3).foregroundStyle(.white.opacity(0.85))
                     }.padding(.leading, 18)
                 }
@@ -210,7 +210,7 @@ struct ContentView: View {
                         Image(systemName: "airplayaudio").foregroundStyle(.white.opacity(0.85))
                     }
                     Spacer()
-                    Button { showPlaylist = true } label: {
+                    Button { withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { showPlaylist = true } } label: {
                         Image(systemName: "list.bullet").foregroundStyle(.white.opacity(0.55))
                     }
                 }
@@ -248,7 +248,7 @@ struct ContentView: View {
                         Button { Task { await HAClient.call("switch", "toggle", entity: "switch.gedan") } } label: {
                             Image(systemName: "star").font(.system(size: 22)).foregroundStyle(.white)
                         }
-                        Button { showPlaylist = false } label: {
+                        Button { withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { showPlaylist = false } } label: {
                             Image(systemName: "ellipsis").font(.system(size: 22)).foregroundStyle(.white)
                         }
                     }
@@ -286,6 +286,7 @@ struct ContentView: View {
                 }
                 .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 20)
             }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
             .task { await loadQueue() }
         }
         .sheet(isPresented: $showSettings) { SettingsView { Task { await refresh() } } }
