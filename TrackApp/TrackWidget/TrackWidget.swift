@@ -91,7 +91,6 @@ struct TrackWidgetView: View {
                             Text(entry.np.album).font(.caption).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
                         }
                         Spacer()
-                        Image(systemName: "arrow.clockwise").foregroundStyle(.white.opacity(0.7))
                     }
                     HStack(spacing: 10) {
                         pillButton("－", intent: VolDownIntent())
