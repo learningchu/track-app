@@ -221,49 +221,71 @@ struct ContentView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .fullScreenCover(isPresented: $lyricsPage) { lyricsFullPage }
-        .sheet(isPresented: $showPlaylist) {
-            VStack(alignment: .leading, spacing: 18) {
-                Text("播放列表").font(.title2.bold())
-                HStack(spacing: 12) {
-                    if let cover {
-                        Color.clear.frame(width: 48, height: 48)
-                            .overlay(Image(uiImage: cover).resizable().scaledToFill())
-                            .clipped().clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(np.title).font(.headline).lineLimit(1)
-                        Text(np.artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    Spacer()
-                    Image(systemName: np.isPlaying ? "waveform" : "pause.fill")
-                        .foregroundStyle(.secondary)
+        .fullScreenCover(isPresented: $showPlaylist) {
+            ZStack {
+                if let cover {
+                    GeometryReader { geo in
+                        Image(uiImage: cover).resizable().scaledToFill()
+                            .frame(width: geo.size.width, height: geo.size.height)
+                            .blur(radius: 80).clipped()
+                    }.ignoresSafeArea()
                 }
-                if queue.isEmpty {
-                    Text(queueMsg.isEmpty ? "正在拿队列…" : queueMsg)
-                        .font(.footnote).foregroundStyle(.secondary)
-                } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 14) {
-                            ForEach(Array(queue.enumerated()), id: \.offset) { _, song in
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(song.0).font(.body).lineLimit(1)
-                                    Text(song.1).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Color.black.opacity(0.35).ignoresSafeArea()
+                VStack(alignment: .leading, spacing: 16) {
+                    Capsule().fill(.white.opacity(0.5)).frame(width: 40, height: 5)
+                        .frame(maxWidth: .infinity)
+                    HStack(spacing: 14) {
+                        if let cover {
+                            Color.clear.frame(width: 64, height: 64)
+                                .overlay(Image(uiImage: cover).resizable().scaledToFill())
+                                .clipped().clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(np.title).font(.title3.bold()).foregroundStyle(.white).lineLimit(1)
+                            Text(np.artist).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+                        }
+                        Spacer()
+                        Button { Task { await HAClient.call("switch", "toggle", entity: "switch.gedan") } } label: {
+                            Image(systemName: "star").font(.system(size: 22)).foregroundStyle(.white)
+                        }
+                        Button { showPlaylist = false } label: {
+                            Image(systemName: "ellipsis").font(.system(size: 22)).foregroundStyle(.white)
+                        }
+                    }
+                    Text("继续播放").font(.title3.bold()).foregroundStyle(.white)
+                    if queue.isEmpty {
+                        Text(queueMsg.isEmpty ? "正在拿队列…" : queueMsg)
+                            .font(.footnote).foregroundStyle(.white.opacity(0.7))
+                        Spacer()
+                    } else {
+                        ScrollView(showsIndicators: false) {
+                            VStack(alignment: .leading, spacing: 18) {
+                                ForEach(Array(queue.enumerated()), id: \.offset) { _, song in
+                                    HStack(spacing: 14) {
+                                        RoundedRectangle(cornerRadius: 8)
+                                            .fill(.white.opacity(0.15)).frame(width: 52, height: 52)
+                                            .overlay(Image(systemName: "music.note").foregroundStyle(.white.opacity(0.6)))
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(song.0).foregroundStyle(.white).lineLimit(1)
+                                            Text(song.1).font(.subheadline).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                                        }
+                                        Spacer()
+                                        Image(systemName: "line.3.horizontal").foregroundStyle(.white.opacity(0.4))
+                                    }
                                 }
                             }
                         }
                     }
+                    Button {
+                        showPlaylist = false
+                        Task { await HAClient.call("switch", "toggle", entity: "switch.gedan"); await refresh(delay: 1.2) }
+                    } label: {
+                        Label("播放收藏歌单", systemImage: "heart.fill")
+                            .frame(maxWidth: .infinity).padding(.vertical, 12)
+                    }.buttonStyle(.borderedProminent)
                 }
-                Button {
-                    showPlaylist = false
-                    Task { await HAClient.call("switch", "toggle", entity: "switch.gedan"); await refresh(delay: 1.2) }
-                } label: {
-                    Label("播放收藏歌单", systemImage: "heart.fill")
-                        .frame(maxWidth: .infinity).padding(.vertical, 12)
-                }.buttonStyle(.borderedProminent)
-                Spacer()
+                .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 20)
             }
-            .padding(24)
-            .presentationDetents([.medium, .large])
             .task { await loadQueue() }
         }
         .sheet(isPresented: $showSettings) { SettingsView { Task { await refresh() } } }
@@ -321,7 +343,7 @@ struct ContentView: View {
                     Spacer()
                 } else {
                     TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                        let pos = np.realPosition + 0.6
+                        let pos = np.realPosition + Config.lyricsOffset
                         let idx = lyrics.lastIndex(where: { $0.0 <= pos }) ?? -1
                         ScrollViewReader { proxy in
                             ScrollView(showsIndicators: false) {
@@ -434,7 +456,7 @@ struct ContentView: View {
 
     var lyricsView: some View {
         TimelineView(.periodic(from: .now, by: 0.4)) { _ in
-            let pos = np.realPosition + 0.6
+            let pos = np.realPosition + Config.lyricsOffset
             let idx = lyrics.lastIndex(where: { $0.0 <= pos }) ?? -1
             VStack(spacing: 4) {
                 ForEach(-1...1, id: \.self) { off in
@@ -665,6 +687,7 @@ struct SettingsView: View {
     @State private var entity = Config.entity
     @State private var tfURL = Config.tfURL
     @State private var tfPassword = Config.tfPassword
+    @State private var lyricsOffset = Config.lyricsOffset
     var onSave: () -> Void
 
     var body: some View {
@@ -682,6 +705,11 @@ struct SettingsView: View {
                     SecureField("登录密码，没设就留空", text: $tfPassword)
                         .autocorrectionDisabled().textInputAutocapitalization(.never)
                 }
+                Section("歌词") {
+                    Stepper(value: $lyricsOffset, in: -3...3, step: 0.1) {
+                        Text("歌词提前 \(lyricsOffset, specifier: "%.1f") 秒")
+                    }
+                }
                 Section("播放器实体") {
                     TextField("entity_id", text: $entity)
                         .autocorrectionDisabled().textInputAutocapitalization(.never)
@@ -698,6 +726,7 @@ struct SettingsView: View {
                     Config.token = token
                     Config.entity = entity
                     Config.tfURL = tfURL
+                    Config.lyricsOffset = lyricsOffset
                     Config.tfPassword = tfPassword
                     Keychain.save(token)
                     onSave()
