@@ -62,7 +62,7 @@ enum Config {
         set { write("tfURL", newValue.trimmingCharacters(in: .whitespaces)) }
     }
     static var lyricsOffset: Double {
-        get { Double(read("lyricsOffset")) ?? 0.6 }
+        get { read("lyricsOffset").flatMap(Double.init) ?? 0.6 }
         set { write("lyricsOffset", String(newValue)) }
     }
     static var tfPassword: String {
