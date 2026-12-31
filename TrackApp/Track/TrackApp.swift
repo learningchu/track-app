@@ -70,7 +70,7 @@ final class KeepAlive {
             Task { await HAClient.call("media_player", "media_previous_track", entity: Config.entity); await refreshLiveActivities() }
             return .success
         }
-        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+        timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             if self?.player?.isPlaying != true {
                 try? AVAudioSession.sharedInstance().setActive(true)
                 self?.player?.play()
