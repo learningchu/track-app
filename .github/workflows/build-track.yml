@@ -1,0 +1,53 @@
+name: Build Track IPA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'TrackApp/**'
+      - '.github/workflows/build-track.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore app icon
+        run: base64 -D -i TrackApp/icon.png.b64 -o TrackApp/Track/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+      - name: Build (unsigned)
+        run: |
+          xcodebuild -project TrackApp/Track.xcodeproj \
+            -scheme Track \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/Track.xcarchive" \
+            archive CODE_SIGNING_ALLOWED=NO
+      - name: Package IPA
+        run: |
+          APP=build/Track.xcarchive/Products/Applications/Track.app
+          codesign --force --sign - --entitlements TrackApp/TrackWidget/TrackWidget.entitlements "$APP/PlugIns/TrackWidget.appex"
+          codesign --force --sign - --entitlements TrackApp/Track/Track.entitlements "$APP"
+          codesign -d --entitlements - "$APP" 2>&1 | head -20 || true
+          ls "$APP/PlugIns/"
+          codesign -d --entitlements - build/Track.xcarchive/Products/Applications/Track.app 2>&1 | head -20 || true
+          mkdir -p Payload
+          cp -r build/Track.xcarchive/Products/Applications/Track.app Payload/
+          zip -r Track.ipa Payload
+          unzip -l Track.ipa | grep -E 'PlugIns|Info.plist' | head -20
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Track-ipa
+          path: Track.ipa
+          if-no-files-found: error
+      - name: Publish IPA to artifacts-track branch
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan artifacts-track
+          git rm -rf . || true
+          git add Track.ipa
+          git commit -m "Track IPA build $GITHUB_SHA"
+          git push origin artifacts-track --force
