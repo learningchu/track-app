@@ -695,10 +695,16 @@ struct ContentView: View {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         if !Activity<TrackAttributes>.activities.contains(where: { $0.activityState == .active })
             && ActivityAuthorizationInfo().areActivitiesEnabled {
-            _ = try? Activity.request(
-                attributes: TrackAttributes(entity: Config.entity),
-                content: ActivityContent(state: fresh.contentState,
-                                         staleDate: fresh.endDate.addingTimeInterval(120)))
+            do {
+                _ = try Activity.request(
+                    attributes: TrackAttributes(entity: Config.entity),
+                    content: ActivityContent(state: fresh.contentState,
+                                             staleDate: Date().addingTimeInterval(3600)),
+                    pushType: nil)
+                status = "灵动岛已开启"
+            } catch {
+                status = "灵动岛启动失败：\(error.localizedDescription)"
+            }
         }
     }
 
