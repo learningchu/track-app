@@ -114,6 +114,11 @@ struct ContentView: View {
             .ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
+                    if !status.isEmpty {
+                        Text(status).font(.caption).foregroundStyle(.white)
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .background(.black.opacity(0.45), in: Capsule())
+                    }
                     Spacer()
                     Button { showSettings = true } label: {
                         Image(systemName: "gearshape").foregroundStyle(.white.opacity(0.7))
@@ -693,8 +698,13 @@ struct ContentView: View {
             info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: cover.size) { _ in cover }
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
-        if !Activity<TrackAttributes>.activities.contains(where: { $0.activityState == .active })
-            && ActivityAuthorizationInfo().areActivitiesEnabled {
+        for a in Activity<TrackAttributes>.activities where a.activityState != .active {
+            Task { await a.end(nil, dismissalPolicy: .immediate) }
+        }
+        if !Activity<TrackAttributes>.activities.contains(where: { $0.activityState == .active }) {
+            if !ActivityAuthorizationInfo().areActivitiesEnabled {
+                status = "实时活动未开启：设置 → Track → 实时活动"
+            } else {
             do {
                 _ = try Activity.request(
                     attributes: TrackAttributes(entity: Config.entity),
@@ -704,6 +714,7 @@ struct ContentView: View {
                 status = "灵动岛已开启"
             } catch {
                 status = "灵动岛启动失败：\(error.localizedDescription)"
+            }
             }
         }
     }
