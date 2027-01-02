@@ -196,10 +196,10 @@ enum CoverStore {
     static func thumbnail(_ data: Data) -> Data? {
         #if canImport(UIKit)
         guard let img = UIImage(data: data) else { return nil }
-        let size = CGSize(width: 48, height: 48)
+        let size = CGSize(width: 24, height: 24)
         let renderer = UIGraphicsImageRenderer(size: size)
         let small = renderer.image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
-        return small.jpegData(compressionQuality: 0.6)
+        return small.jpegData(compressionQuality: 0.35)
         #else
         return nil
         #endif
@@ -243,7 +243,7 @@ struct TrackAttributes: ActivityAttributes {
 
 extension NowPlaying {
     var contentState: TrackAttributes.ContentState {
-        .init(title: title, artist: artist, isPlaying: isPlaying, start: startDate, end: endDate, cover: coverData, haURL: Config.haURL, haToken: Config.token)
+        .init(title: title, artist: artist, isPlaying: isPlaying, start: startDate, end: endDate, cover: coverData, haURL: "", haToken: "")
     }
 }
 
